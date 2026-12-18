@@ -1,0 +1,86 @@
+name: wijzer-academic
+x-airflow: &airflow
+  build: .
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "True"
+    AIRFLOW__CORE__FERNET_KEY: ${FERNET_KEY:?run config/setup.py}
+    AIRFLOW__API_AUTH__JWT_SECRET: ${JWT_SECRET:?}
+    AIRFLOW__API__SECRET_KEY: ${JWT_SECRET:?}
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${PG_PASSWORD:?}@postgres/airflow
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://api:8080/execution/
+    AIRFLOW_CONN_WIJZER_CLICKHOUSE: http://warehouse:${CH_PASSWORD:?}@clickhouse:8123
+  volumes:
+    - ./dags:/opt/airflow/dags:ro
+    - ./src:/opt/airflow/src:ro
+    - ./tests:/opt/airflow/tests:ro
+    - ./config:/opt/airflow/config:ro
+    - ./sql:/opt/airflow/sql:ro
+    - logs:/opt/airflow/logs
+  depends_on:
+    init:
+      condition: service_completed_successfully
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: ${PG_PASSWORD:?}
+    volumes:
+      - metadata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 5s
+      retries: 20
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.8
+    environment:
+      CLICKHOUSE_USER: warehouse
+      CLICKHOUSE_PASSWORD: ${CH_PASSWORD:?}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+      MONITOR_PASSWORD: ${MONITOR_PASSWORD:?}
+    volumes:
+      - warehouse:/var/lib/clickhouse
+      - ./sql/bootstrap.sql:/docker-entrypoint-initdb.d/01.sql:ro
+      - ./sql/checks:/checks:ro
+  init:
+    <<: *airflow
+    command: db migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+  api:
+    <<: *airflow
+    command: api-server
+    ports: ["127.0.0.1:18080:8080"]
+  scheduler:
+    <<: *airflow
+    command: scheduler
+  processor:
+    <<: *airflow
+    command: dag-processor
+  n8n:
+    image: n8nio/n8n:latest
+    ports: ["127.0.0.1:15678:5678"]
+    environment:
+      N8N_ENCRYPTION_KEY: ${N8N_KEY:?}
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_SAVE_ON_ERROR: none
+      GENERIC_TIMEZONE: Europe/Amsterdam
+    volumes:
+      - workflows:/home/node/.n8n
+  ollama:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+    volumes:
+      - models:/root/.ollama
+volumes:
+  logs:
+  metadata:
+  warehouse:
+  workflows:
+  models:

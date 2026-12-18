@@ -1,0 +1,88 @@
+{
+  "name": "Wijzer | Quality and volume",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Start",
+      "id": "de6c7f4a-4e00-4320-9ac8-21d473135681",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Read flags",
+      "id": "44148f84-d602-474a-bf14-c7648abefd47",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "url": "http://clickhouse:8123/",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "SELECT key_issue, date_issue, volume FROM wijzer_monitoring.employee_checks FORMAT JSON"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Classify",
+      "id": "68f28284-3497-4e30-9eec-c2491548fbb8",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const data = $input.first().json.data;\nif (!Array.isArray(data) || data.length !== 1) throw Error('Expected one aggregate');\nconst {key_issue, date_issue, volume} = data[0];\nif (![0,1].includes(key_issue) || ![0,1].includes(date_issue) ||\n    !['stable','review','stale','baseline_missing'].includes(volume)) throw Error('Invalid flags');\nconst issues = [];\nif (key_issue) issues.push('keys');\nif (date_issue) issues.push('dates');\nif (volume !== 'stable') issues.push(volume);\nreturn [{json: {status: issues.length ? 'REVIEW' : 'PASS', issues}}];"
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read flags",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read flags": {
+      "main": [
+        [
+          {
+            "node": "Classify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

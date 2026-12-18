@@ -1,0 +1,32 @@
+# Executive report | Confidence in weekly HR reporting
+
+**Decision requested** — Authorise a controlled pilot with an HR data owner and a technical operator. Keep publication under supervision until the team has reconciled several weekly runs and rehearsed recovery.
+
+## Why this matters
+
+A staffing report can show more positions than people because one employee may hold two appointments. Counting those positions as employees inflates headcount. A missing roster can also depress total FTE while leaving headcount unchanged. Both errors can affect staffing discussions.
+
+The prototype addresses these risks by separating people, appointments and events. HR can count distinct employees for headcount and sum appointment FTE at a single reference date. It can also distinguish a registered future departure from a completed departure. The system makes no prediction about individual employees.
+
+## What the project delivers
+
+Six AFAS feeds supply a weekly warehouse. Airflow waits for the scheduled extracts and checks each staging copy. Before release, the pipeline tests identifiers, dates, relationships, current staffing allocations and FTE totals. If a candidate table fails validation, the publication process stops. A separate monitor checks employee records and flags large changes in raw employee volume.
+
+For example, a decline from 100 to 94 rows triggers review under the proposed 5% rule. A reviewer should first confirm whether the source selection changed or six records genuinely left the extract. A volume alert alone cannot establish that six employees left.
+
+## Evidence and risk
+
+Offline tests demonstrate that selected code paths reject malformed batches and mismatched copies. They also show that a model reply cannot change the review status. Live integration, historical accuracy, operating costs and time savings remain unmeasured.
+
+A successful refresh can still omit records already missing in AFAS. The monitor covers one feed and compares consecutive batches, which may include retries. Publication replaces tables individually. A failure during replacement can leave different refresh dates in the same report. HR should suspend use until the operator verifies all fourteen tables.
+
+## Pilot decision and ownership
+
+| Owner | Pilot action | Evidence for wider use |
+|---|---|---|
+| HR data owner | Reconcile headcount, FTE and departures against approved source reports | Signed explanation for every difference |
+| Data engineer | Rehearse a missing feed, failed copy and same-day rerun | Recovery log and matching totals |
+| Privacy and platform leads | Review roles, retention, backups and local model access | Approved controls and restoration test |
+| HR reviewer | Compare rule order with local model suggestions | Measured review time, agreement and exceptions |
+
+Start with fixed checks. Retain the model only if it improves review decisions or saves time without reducing accuracy. Budget for maintenance, model compute and recovery support before expanding the pilot.

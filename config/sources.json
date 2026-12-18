@@ -1,0 +1,77 @@
+{
+  "actueel": {
+    "table": "wijzer_raw.afas_medewerker_actueel",
+    "columns": [
+      "Datum_in_dienst",
+      "Datum_uit_dienst",
+      "GUID",
+      "Medewerker",
+      "Naam_werkgever",
+      "Soort_medewerker",
+      "Soort_medewerker_code",
+      "Werkgever"
+    ]
+  },
+  "contracten": {
+    "table": "wijzer_raw.afas_medewerker_contracten",
+    "columns": [
+      "GUID",
+      "Dienstverband",
+      "Begindatum_contract",
+      "Einddatum_contract",
+      "Type_contract_code",
+      "Type_contract",
+      "Werkgever",
+      "Naam_werkgever"
+    ]
+  },
+  "functie": {
+    "table": "wijzer_raw.afas_medewerker_functie",
+    "columns": [
+      "Begindatum_functie",
+      "Dienstverband",
+      "Einddatum_functie",
+      "Functie",
+      "GUID",
+      "Omschrijving",
+      "Organisatorische_eenheid"
+    ]
+  },
+  "organigram": {
+    "table": "wijzer_raw.afas_organigram_details",
+    "columns": [
+      "Org._eenheid",
+      "Omschrijving_OE",
+      "Bovenliggende_org._eenheid",
+      "GUID_Leidinggev.",
+      "Begindatum_organigram",
+      "Einddatum_organigram"
+    ]
+  },
+  "rooster": {
+    "table": "wijzer_raw.afas_medewerker_rooster",
+    "columns": [
+      "Aantal_FTE",
+      "Aantal_uren_per_week",
+      "Begindatum_rooster",
+      "Dienstverband",
+      "Einddatum_rooster",
+      "GUID",
+      "Parttime____"
+    ]
+  },
+  "verzuimverloop": {
+    "table": "wijzer_raw.afas_medewerker_verzuimverloop",
+    "columns": [
+      "Begindatum_-tijd",
+      "Dienstverband",
+      "EindDatum",
+      "Einddatum_-tijd",
+      "Gewijzigd_op",
+      "Medewerker_GUID",
+      "Percentage_aanwezig",
+      "Verzuimmelding",
+      "Verzuimsoort"
+    ]
+  }
+}
