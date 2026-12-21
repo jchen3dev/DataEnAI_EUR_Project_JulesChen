@@ -1,0 +1,228 @@
+{
+  "name": "02 - AI Monthly HR Dashboard",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Manual run",
+      "id": "7a51e745-2a50-4ea9-a205-e9839a07f678",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        224,
+        192
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Read workforce",
+      "id": "cebc173d-b861-4bd1-8b9e-05d5c1d80d7c",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "url": "http://clickhouse:8123/",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "WITH toStartOfMonth(toDate(now('Europe/Amsterdam'))) AS cutoff\nSELECT Peildatum AS period, addDays(cutoff,-1) AS expected,\n       uniqExact(Medewerker_ID) AS people,\n       if(sum(bad_fte)=0,round(sum(total_fte),2),NULL) AS fte,\n       round(avg(months_served)/12,1) AS tenure,\n       countIf(leaving=1) AS exits,\n       sum(errors) AS invalid, sum(bad_fte) AS fte_errors\nFROM (\n    SELECT Peildatum, Medewerker_ID, sum(Aantal_FTE) AS total_fte,\n           max(Dienstmaanden) AS months_served,\n           max(UitDienstBinnen90Dagen) AS leaving,\n           countIf(isNull(Aantal_FTE) OR Aantal_FTE < 0) AS bad_fte,\n           count() - uniqExact(Dienstverband_ID)\n           + countIf(empty(ifNull(Medewerker_ID,'')) OR empty(ifNull(Dienstverband_ID,''))\n              OR isNull(Dienstmaanden) OR Dienstmaanden < 0) AS errors\n    FROM wijzer_reporting.Fact_Personeelsbestand\n    WHERE IsMaandEinde = 1 AND Peildatum >= addMonths(cutoff,-12) AND Peildatum < cutoff\n    GROUP BY Peildatum, Medewerker_ID\n)\nGROUP BY Peildatum ORDER BY Peildatum FORMAT JSON"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Validate snapshots",
+      "id": "edfa23b8-c88e-455a-b343-4eb1808bb489",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        96
+      ],
+      "parameters": {
+        "jsCode": "const data = $input.first().json.data;\nif (!Array.isArray(data) || !data.length || data.length>12) throw Error('Missing or unexpected snapshots');\nconst numeric = v => {\n  if (!/^[0-9]+([.][0-9]+)?$/.test(String(v)) || !Number.isFinite(Number(v))) throw Error('Invalid KPI');\n  return Number(v);\n};\nconst rows = data.map(r => {\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(r.period) || numeric(r.invalid)!==0) throw Error('Check month-end assignments and missing values');\n  const [people,fteErrors,tenure,exits]=[r.people,r.fte_errors,r.tenure,r.exits].map(numeric);\n  const fte=fteErrors>0?null:numeric(r.fte);\n  if (!Number.isInteger(people) || people<1 || !Number.isInteger(exits) || exits>people) throw Error('Invalid counts');\n  return {period:r.period,people,fteErrors,fte,tenure,exits};\n});\nconst last=rows[rows.length-1], prev=rows[rows.length-2];\nif(last.period!==data[0].expected) throw Error('Previous month-end missing. Check reporting publication.');\nconst month=s=>Number(s.slice(0,4))*12+Number(s.slice(5,7));\nconst comparable=!!prev && month(last.period)-month(prev.period)===1;\nconst options=['capacity'];\nif(comparable && last.people!==prev.people) options.push('staffing');\nif(last.exits>=5) options.push('departures');\nreturn [{json:{rows,comparable,options,signals:{options,headcountChange:comparable?last.people-prev.people:null,fteChange:comparable && last.fte!==null && prev.fte!==null?Number((last.fte-prev.fte).toFixed(2)):null}}}];"
+      }
+    },
+    {
+      "name": "Select focus",
+      "id": "cd5ac6c8-b57c-482b-a38f-47c09ae86cd0",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        896,
+        96
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://ollama:11434/api/generate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({model:'qwen3:4b',stream:false,think:false,format:{type:'object',properties:{priority:{type:'string',enum:$json.signals.options} },required:['priority'],additionalProperties:false},options:{temperature:0},prompt:'Select the most relevant HR review topic from options. Prefer staffing for a large headcount change, capacity for divergence between FTE and headcount, or departures for succession planning. Return only JSON with key priority. '+JSON.stringify($json.signals)}) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Render dashboard",
+      "id": "13577149-1a49-40fd-a8b4-7aed088c3547",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        96
+      ],
+      "parameters": {
+        "jsCode": "const {rows,comparable,options}=$('Validate snapshots').first().json;\nconst last=rows[rows.length-1], prev=rows[rows.length-2];\nlet choice;\ntry { choice=JSON.parse($input.first().json.response).priority; } catch {}\nconst ok=options.includes(choice);\nconst focus=ok?choice:options[options.length-1];\nconst change=k=>{const n=Number((last[k]-prev[k]).toFixed(2));return (n>0?'+':'')+n;};\nconst advice={\n  capacity:last.fte===null?'Check roster coverage before using FTE for workforce planning.':'Review contracted staffing capacity against planned teaching hours.',\n  staffing:'Reconcile the change in headcount with hires and departures.',\n  departures:'Review handover plans for the '+last.exits+' employees with a recorded departure in the next 90 days.'\n};\nconst kpis=[['people','Employees',0],['fte','Full-time equivalents',2],['tenure','Mean service · years',1],['exits','Scheduled exits · 90 days',0]];\nconst fmt=(r,k,d)=>r[k]===null?'N/A':r[k].toFixed(d);\nconst cards=kpis.map(([k,label,d])=>`<section>${label}<b>${fmt(last,k,d)}</b><small>${last[k]===null?'Withheld · '+last.fteErrors+' FTE exceptions':comparable && prev[k]!==null?change(k)+' vs prior month':'No prior month comparison'}</small></section>`).join('');\nconst chart=([k,label,d])=>{\n const peak=Math.max(1,...rows.map(r=>r[k]));\n return `<h2>${label}</h2>`+rows.map(r=>`<div class=\"row\"><span>${r.period.slice(0,7)}</span><i style=\"width:${100*r[k]/peak}%\"></i><strong>${fmt(r,k,d)}</strong></div>`).join('');\n};\nconst html=`<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Wijzer | ${last.period}</title>\n<style>body{background:#f2f5f8;color:#12304b;font:16px/1.5 system-ui;margin:4% auto;padding:0 4%;max-width:1100px}header,section,article,details{padding:22px;border-radius:14px;background:white}header{background:#102e48;color:white;border-left:7px solid #21b9a2}h1,h2{margin:5px 0 14px;line-height:1.2}h2{font-size:19px}main,aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:18px 0}b{display:block;font-size:36px}small,footer{color:#506478}article{background:#d9f4ed}.row{display:grid;grid-template-columns:75px 1fr 72px;align-items:center;margin:10px 0;font-variant-numeric:tabular-nums}i{height:13px;background:#158779;border-radius:3px}aside section+section i{background:#346fa7}strong{text-align:right}summary{cursor:pointer}table{width:100%;text-align:right}details{overflow:auto}footer{margin-top:20px;font-size:14px}@media print{section,article{break-inside:avoid}}</style>\n<header>WIJZER &nbsp; / &nbsp; HR REPORTING &nbsp; · &nbsp; INTERNAL<h1>Workforce overview</h1>Month ending ${last.period}</header>\n<main>${cards}</main><article><h2>Management focus · ${ok?'Ollama selection':'Rule fallback'}</h2>${comparable?'Monthly change in employees '+change('people')+(last.fte!==null && prev.fte!==null?' and FTE '+change('fte'):'')+'. ':''}${advice[focus]}</article>\n<aside>${[kpis[0],['tenure','Mean service · years',1]].map(k=>'<section>'+chart(k)+'</section>').join('')}</aside>\n<details><summary>View monthly figures</summary><table><tr><th>Month end</th>${kpis.map(k=>'<th>'+k[1]+'</th>').join('')}</tr>${rows.map(r=>'<tr><td>'+r.period+'</td>'+kpis.map(([k,l,d])=>'<td>'+fmt(r,k,d)+'</td>').join('')+'</tr>').join('')}</table></details>\n<footer>Source · Wijzer reporting workforce snapshots. Each person counts once. FTE is withheld for months with missing or negative FTE values. Exits use recorded end dates, not predictions. Only available months appear. Historical values may change after a refresh.</footer></html>`;\nreturn [{json:{html,filename:'Wijzer-HR-'+last.period.slice(0,7)+'.html'}}];"
+      }
+    },
+    {
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "html",
+        "options": {
+          "fileName": "={{ $json.filename }}"
+        }
+      },
+      "name": "Download HTML",
+      "id": "102e25db-d1f3-4f22-a3a5-dc8320a2395b",
+      "position": [
+        1344,
+        96
+      ]
+    },
+    {
+      "name": "09.00 Amsterdam",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "id": "24df6d99-8bf1-45f6-a1e2-4c49dff2093b",
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 0 9 1-10 * *"
+            }
+          ]
+        }
+      },
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Second Dutch working day",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "1bdec1d0-7751-4111-9eaa-316024a2565a",
+      "parameters": {
+        "jsCode": "// Gregorian Easter and the Dutch working calendar used in this project.\nconst date=$now.setZone('Europe/Amsterdam').toISODate();\nconst [y,m,d]=date.split('-').map(Number);\nconst a=y%19,b=Math.floor(y/100),c=y%100;\nconst h=(19*a+b-Math.floor(b/4)-Math.floor((b-Math.floor((b+8)/25)+1)/3)+15)%30;\nconst l=(32+2*(b%4)+2*Math.floor(c/4)-h-c%4)%7;\nconst v=h+l-7*Math.floor((a+11*h+22*l)/451)+114;\nconst easter=Date.UTC(y,Math.floor(v/31)-1,v%31+1);\nconst holidays=new Set([-2,1,39,50].map(i=>easter+i*86400000));\nconst kingsDay=new Date(Date.UTC(y,3,27)).getUTCDay()===0?26:27;\nfor(const [month,day] of [[1,1],[4,kingsDay],[5,5],[12,25],[12,26]]) holidays.add(Date.UTC(y,month-1,day));\nlet count=0;\nfor(let i=1;i<=d;i++){\n  const t=Date.UTC(y,m-1,i),day=new Date(t).getUTCDay();\n  if(day>0 && day<6 && !holidays.has(t) && ++count===2) return i===d?[{json:{date}}]:[];\n}\nreturn [];"
+      },
+      "position": [
+        224,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Manual run": {
+      "main": [
+        [
+          {
+            "node": "Read workforce",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read workforce": {
+      "main": [
+        [
+          {
+            "node": "Validate snapshots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate snapshots": {
+      "main": [
+        [
+          {
+            "node": "Select focus",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select focus": {
+      "main": [
+        [
+          {
+            "node": "Render dashboard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render dashboard": {
+      "main": [
+        [
+          {
+            "node": "Download HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "09.00 Amsterdam": {
+      "main": [
+        [
+          {
+            "node": "Second Dutch working day",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Second Dutch working day": {
+      "main": [
+        [
+          {
+            "node": "Read workforce",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Amsterdam"
+  }
+}

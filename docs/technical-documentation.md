@@ -80,3 +80,9 @@ The local lab uses a privileged warehouse account and internal HTTP. Before hand
 ## Engineering references
 
 [AFAS documentation](https://docs.afas.help/) · [Airflow](https://airflow.apache.org/docs/) · [ClickHouse](https://clickhouse.com/docs/) · [n8n](https://docs.n8n.io/) · [Ollama](https://docs.ollama.com/) · [Docker Compose](https://docs.docker.com/compose/)
+
+## Additional n8n workflows
+
+Import [raw-volume.json](../n8n/raw-volume.json) for the six-feed comparison. Assign an HTTP Basic Auth credential with read-only access to the six raw tables. This portable manual implementation compares the two most recent batches per feed. It flags absolute changes above 5%, distinguishes a missing baseline and marks empty or older-than-eight-day feeds stale. A retry can count as a batch. An empty extraction that writes no rows remains invisible until the last recorded batch goes stale.
+
+The [monthly reporting guide](monthly-reporting.md) covers the separate reporting credential, both triggers and the known historical coverage limitation. Imports are inactive and contain no saved connections. The two employee-check workflows above need only the restricted monitoring view.

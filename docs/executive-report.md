@@ -30,3 +30,7 @@ A successful refresh can still omit records already missing in AFAS. The monitor
 | HR reviewer | Compare rule order with local model suggestions | Measured review time, agreement and exceptions |
 
 Start with fixed checks. Retain the model only if it improves review decisions or saves time without reducing accuracy. Budget for maintenance, model compute and recovery support before expanding the pilot.
+
+## Monthly management reporting
+
+The local pilot produced a [monthly workforce dashboard](monthly-reporting.md). It kept headcount visible and withheld incomplete FTE. This matters because a larger current roster can still omit historical assignments. HR should reconcile historical coverage before interpreting staffing trends. A model-selected topic is a prompt for investigation. It does not establish a cause or recommend action on an individual.

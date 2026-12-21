@@ -20,3 +20,10 @@ for (const response of ['bad JSON','{"priority":"none"}','{"priority":"unexpecte
 }
 assert.equal(advice(input({response:'{"priority":"review"}'}),()=>input(flags))[0].json.origin,'local model');
 console.log('Workflow rules, field filtering and model fallback passed');
+
+const volume = require('../n8n/raw-volume.json');
+const classifyVolume = new Function('$input',code(volume,'Classify'));
+const feeds = [100,105,106,94,0,100].map((latest,i)=>({feed:String(i),latest,previous:100,batches:i===5?1:2,stale:i===4?1:0}));
+assert.deepEqual(classifyVolume(input({data:feeds})).map(x=>x.json.status),['PASS','PASS','REVIEW','REVIEW','STALE','BASELINE']);
+assert.throws(()=>classifyVolume(input({data:feeds.slice(1)})));
+console.log('Six-feed baseline, freshness and volume checks passed');

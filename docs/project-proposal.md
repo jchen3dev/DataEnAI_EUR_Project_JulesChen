@@ -27,3 +27,7 @@ Compare rule order and model prioritisation on the same labelled cases. Keep sta
 ## 5. Deliverables and limitations
 
 Deliver executable source, source contracts, SQL models, orchestration, monitoring, offline tests and an operational guide. Use synthetic fixtures for replication. Production access, retention, validation by HR and instructor approval are separate decisions. This revised proposal does not document formal approval.
+
+## Monthly reporting extension
+
+Can a monthly dashboard retain valid indicators when historical roster coverage is incomplete? Test suppression of incomplete FTE, preservation of headcount and constrained model output using the [monthly reporting protocol](monthly-reporting.md).

@@ -21,9 +21,14 @@ flowchart TD
     H --> J["n8n · review flags"]
     I --> J
     J --> K["Ollama · optional review priority"]
+    C --> L["Six-feed volume comparison"]
+    F --> M["Monthly workforce KPIs"]
+    N["Second working day or manual run"] --> M
+    M --> O["Ollama selects a review topic"]
+    O --> P["HTML dashboard with quality warnings"]
 ```
 
-The weekly pipeline and the two manual monitoring workflows operate independently. The model receives issue labels only. It cannot publish data, execute SQL or override a quality decision.
+The weekly pipeline and n8n run independently. Monitoring sends issue labels to the local model. Monthly reporting sends aggregate changes and permitted topics. The model selects a message from a controlled list. It cannot publish data, execute SQL or override a quality decision.
 
 ## Review the implementation
 
@@ -34,6 +39,7 @@ The weekly pipeline and the two manual monitoring workflows operate independentl
 | Modelling | [Dimensions](sql/dimensions/) and [facts](sql/facts/) | Effective dates, monthly workforce positions, movement and absence |
 | Integrity | [Key definitions](dags/wijzer_keys.py) and [publication](dags/wijzer_publish.py) | Grain, references, copy verification and partition replacement |
 | Monitoring | [SQL](sql/checks/monitor.sql) and [n8n](n8n/) | Missing or duplicate keys, dates, freshness and volume changes |
+| Monthly reporting | [Workflow](n8n/monthly-hr.json) and [operating guide](docs/monthly-reporting.md) | Working-day schedule, KPI definitions, FTE coverage and model fallback |
 | Reproduction | [Docker Compose](docker-compose.yml) and [tests](tests/) | Isolated local stack and synthetic fixtures |
 
 ## Run the offline checks
@@ -43,10 +49,11 @@ From the repository root with Python 3.12 and Node.js 22 or later, run
 ```sh
 python3 -m unittest discover -s tests -v
 node tests/workflows.cjs
+node tests/monthly-hr.js
 ```
 
 These checks need no HR records, network connection or API credentials. The [technical guide](docs/technical-documentation.md) describes the separate Docker demonstration. The packaged stack still requires end-to-end verification.
 
 ## Scope and provenance
 
-This academic implementation adapts the Wijzer project code to the [course repository structure](https://github.com/eurdiede/data-and-ai-engineering). It consolidates six loaders and rebuilds the monitoring workflows as portable, inactive imports. No operational exports, connection settings or employee records are included. Generative AI assisted with refactoring, workflow design, tests and writing. The proposed evaluation separates software checks from evidence of business impact.
+This academic implementation adapts the Wijzer project code to the [course repository structure](https://github.com/eurdiede/data-and-ai-engineering). It consolidates six loaders and rebuilds the monitoring workflows as portable, inactive imports. The repository uses local Docker service names. It excludes live credentials, execution history, employee records and generated reports. Generative AI assisted with refactoring, workflow design, tests and writing. The proposed evaluation separates software checks from evidence of business impact.

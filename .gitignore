@@ -28,3 +28,9 @@ data/**
 *.ipynb
 *.bak
 *.before
+
+# Local HR reports and n8n execution output
+*.html
+reports/
+exports/
+*.pdf

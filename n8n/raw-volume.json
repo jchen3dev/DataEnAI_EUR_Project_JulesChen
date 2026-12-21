@@ -1,0 +1,88 @@
+{
+  "name": "Wijzer | Raw data volume monitoring",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Start",
+      "id": "366bb5b3-1f27-4fb8-893d-a85fabe475e3",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Read flags",
+      "id": "50f85a8c-ea60-4de5-9bb8-6f77e5c1de1a",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "url": "http://clickhouse:8123/",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "SELECT 'afas_medewerker_actueel' AS feed, count() AS batches,\n       argMax(n,tuple(seen,batch_id)) AS latest, argMin(n,tuple(seen,batch_id)) AS previous,\n       toUInt8(count()=0 OR max(seen)<now()-INTERVAL 8 DAY) AS stale\nFROM (SELECT batch_id,max(loaded_at) AS seen,count() AS n\n      FROM wijzer_raw.afas_medewerker_actueel GROUP BY batch_id ORDER BY seen DESC,batch_id DESC LIMIT 2)\nUNION ALL\nSELECT 'afas_medewerker_functie' AS feed, count() AS batches,\n       argMax(n,tuple(seen,batch_id)) AS latest, argMin(n,tuple(seen,batch_id)) AS previous,\n       toUInt8(count()=0 OR max(seen)<now()-INTERVAL 8 DAY) AS stale\nFROM (SELECT batch_id,max(loaded_at) AS seen,count() AS n\n      FROM wijzer_raw.afas_medewerker_functie GROUP BY batch_id ORDER BY seen DESC,batch_id DESC LIMIT 2)\nUNION ALL\nSELECT 'afas_medewerker_contracten' AS feed, count() AS batches,\n       argMax(n,tuple(seen,batch_id)) AS latest, argMin(n,tuple(seen,batch_id)) AS previous,\n       toUInt8(count()=0 OR max(seen)<now()-INTERVAL 8 DAY) AS stale\nFROM (SELECT batch_id,max(loaded_at) AS seen,count() AS n\n      FROM wijzer_raw.afas_medewerker_contracten GROUP BY batch_id ORDER BY seen DESC,batch_id DESC LIMIT 2)\nUNION ALL\nSELECT 'afas_medewerker_rooster' AS feed, count() AS batches,\n       argMax(n,tuple(seen,batch_id)) AS latest, argMin(n,tuple(seen,batch_id)) AS previous,\n       toUInt8(count()=0 OR max(seen)<now()-INTERVAL 8 DAY) AS stale\nFROM (SELECT batch_id,max(loaded_at) AS seen,count() AS n\n      FROM wijzer_raw.afas_medewerker_rooster GROUP BY batch_id ORDER BY seen DESC,batch_id DESC LIMIT 2)\nUNION ALL\nSELECT 'afas_medewerker_verzuimverloop' AS feed, count() AS batches,\n       argMax(n,tuple(seen,batch_id)) AS latest, argMin(n,tuple(seen,batch_id)) AS previous,\n       toUInt8(count()=0 OR max(seen)<now()-INTERVAL 8 DAY) AS stale\nFROM (SELECT batch_id,max(loaded_at) AS seen,count() AS n\n      FROM wijzer_raw.afas_medewerker_verzuimverloop GROUP BY batch_id ORDER BY seen DESC,batch_id DESC LIMIT 2)\nUNION ALL\nSELECT 'afas_organigram_details' AS feed, count() AS batches,\n       argMax(n,tuple(seen,batch_id)) AS latest, argMin(n,tuple(seen,batch_id)) AS previous,\n       toUInt8(count()=0 OR max(seen)<now()-INTERVAL 8 DAY) AS stale\nFROM (SELECT batch_id,max(loaded_at) AS seen,count() AS n\n      FROM wijzer_raw.afas_organigram_details GROUP BY batch_id ORDER BY seen DESC,batch_id DESC LIMIT 2) FORMAT JSON"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Classify",
+      "id": "b86202cb-50f3-4e41-953c-d918e6db17b6",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const rows=$input.first().json.data;\nif(rows.length!==6 || new Set(rows.map(r=>r.feed)).size!==6) throw Error('Expected six feeds');\nreturn rows.map(r=>{\n  const previous=Number(r.previous), current=Number(r.latest);\n  const delta=Number(r.batches)===2 && previous>0 ? (current-previous)/previous : null;\n  const status=Number(r.stale)?'STALE':delta===null?'BASELINE':Math.abs(delta)>0.05?'REVIEW':'PASS';\n  return {json:{feed:r.feed,current,previous:delta===null?null:previous,change_pct:delta===null?null:Number((100*delta).toFixed(2)),status}};\n});"
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read flags",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read flags": {
+      "main": [
+        [
+          {
+            "node": "Classify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
