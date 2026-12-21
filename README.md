@@ -1,12 +1,26 @@
-# Wijzer HR Data & AI Engineering
+# Wijzer Data Platform | Data & AI Engineering
 
 **Jules Chen · Erasmus University Rotterdam · Data & AI Engineering · December 2026**
 
-How can an HR team tell whether a weekly workforce report is reliable enough to use? This project follows six AFAS extracts from ingestion to a ClickHouse warehouse. It checks the underlying records before publication and explores whether a local language model can help a reviewer decide which quality issue to investigate first.
+This project develops a data platform for **Stichting Wijzer in Onderwijs**. The goal is to bring data from multiple systems into a shared analytical environment where teams can trace each dataset back to its source, verify its quality and reuse it across business domains.
+
+The engineering work combines Python ingestion, Airflow orchestration and a layered ClickHouse warehouse. It also explores how a local language model can help reviewers prioritise data quality issues and select relevant findings for a report. SQL and code calculate the metrics and enforce the quality rules.
+
+**AFAS is the first connected source system. HR is the first test case.** Six AFAS GetConnectors supply the pilot data. The monthly workforce dashboard demonstrates one application of the platform. Connecting a second system is the next test of how much of the design can be reused.
 
 [Executive report](docs/executive-report.md) · [Project proposal](docs/project-proposal.md) · [Technical guide](docs/technical-documentation.md) · [Evaluation](docs/evaluation.md)
 
-## Architecture
+## Engineering approach
+
+| Technique | Implementation in the pilot | What changes for another source |
+|---|---|---|
+| Source contracts | Python validates AFAS responses against expected columns | Define the schema, authentication and extraction logic |
+| ELT and orchestration | Airflow coordinates snapshots, readiness checks and SQL transformations | Set dependencies, refresh frequency and batch boundaries |
+| Data modelling | ClickHouse separates raw batches, staging views and reporting tables | Define business keys, relationships and effective dates |
+| Data quality | Reconcile row counts, verify copies and monitor freshness | Choose domain rules, thresholds and recovery tests |
+| AI engineering | n8n sends limited inputs to Ollama, validates its choice and falls back to fixed rules | Define allowed topics and evaluate recommendations against reviewer decisions |
+
+## Architecture of the AFAS pilot
 
 ```mermaid
 flowchart TD

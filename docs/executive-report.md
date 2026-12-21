@@ -1,14 +1,20 @@
-# Executive report | Confidence in weekly HR reporting
+# Executive report | Wijzer Data Platform
 
-**Decision requested** — Authorise a controlled pilot with an HR data owner and a technical operator. Keep publication under supervision until the team has reconciled several weekly runs and rehearsed recovery.
+**Objective** — Build a shared platform for Stichting Wijzer in Onderwijs that can ingest data from multiple systems, verify it and make it available for analysis. AFAS provides the first test data. HR reporting demonstrates how one team can use the platform.
 
-## Why this matters
+**Recommendation** — Validate the first pipeline with the HR data owner and a technical operator. Then connect a second source and measure how much engineering work can be reused. Keep publication under supervision during these trials.
+
+## Engineering decisions
+
+Airflow coordinates extraction and publication. ClickHouse retains source batches and separates transformations from reporting tables. Independent n8n workflows monitor data quality and generate reports. A local language model selects an investigation topic from a restricted list. The team can evaluate its usefulness against fixed rules while keeping data validation deterministic.
+
+## What the HR pilot tests
 
 A staffing report can show more positions than people because one employee may hold two appointments. Counting those positions as employees inflates headcount. A missing roster can also depress total FTE while leaving headcount unchanged. Both errors can affect staffing discussions.
 
 The prototype addresses these risks by separating people, appointments and events. HR can count distinct employees for headcount and sum appointment FTE at a single reference date. It can also distinguish a registered future departure from a completed departure. The system makes no prediction about individual employees.
 
-## What the project delivers
+## What the pilot delivers
 
 Six AFAS feeds supply a weekly warehouse. Airflow waits for the scheduled extracts and checks each staging copy. Before release, the pipeline tests identifiers, dates, relationships, current staffing allocations and FTE totals. If a candidate table fails validation, the publication process stops. A separate monitor checks employee records and flags large changes in raw employee volume.
 
@@ -24,6 +30,7 @@ A successful refresh can still omit records already missing in AFAS. The employe
 
 | Owner | Pilot action | Evidence for wider use |
 |---|---|---|
+| Platform engineer | Connect a second system and repeat the recovery tests | Inventory of reused components and source-specific changes |
 | HR data owner | Reconcile headcount, FTE and departures against approved source reports | Signed explanation for every difference |
 | Data engineer | Rehearse a missing feed, failed copy and same-day rerun | Recovery log and matching totals |
 | Privacy and platform leads | Review roles, retention, backups and local model access | Approved controls and restoration test |

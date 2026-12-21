@@ -1,4 +1,16 @@
-# Technical guide
+# Wijzer Data Platform | Technical guide
+
+## Connecting another source system
+
+The current stack implements one AFAS integration with six feeds. The [source contracts](../config/sources.json) describe tables and columns. The [Python client](../src/ingestion.py) implements the AFAS endpoint and authentication. A new system needs its own extraction logic. Editing the JSON alone is insufficient.
+
+1. Define the source owner, access scope, business keys, expected columns and whether each delivery is a snapshot or a change set.
+2. Implement the client and a raw destination. Preserve the batch identifier and ingestion time so an operator can reconcile a delivery.
+3. Define Airflow readiness conditions for the new source. Review the existing six-feed dependencies and volume checks before extending them.
+4. Model the new domain in SQL. Test missing inputs, duplicate keys, repeat loads and historical coverage with synthetic records.
+5. Specify which aggregate signals the model may receive. Test invalid responses and compare its recommendations with a fixed baseline.
+
+The following instructions reproduce the AFAS pilot.
 
 ## 1. Isolated deployment
 

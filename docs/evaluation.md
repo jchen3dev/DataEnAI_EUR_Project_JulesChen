@@ -1,5 +1,9 @@
 # Evaluation protocol and evidence
 
+## Platform reuse experiment
+
+The current evidence covers six feeds from one source system. To evaluate reuse, connect a second system with a different authentication or delivery method. For each stage, record unchanged modules, configuration edits, new code and integration effort. Compare batch reconciliation, recovery after a failed load and repeatability for both systems. Evaluate AI topic selection separately from pipeline correctness. Cross-system reuse remains unverified.
+
 ## Verification record · 18 December 2026
 
 | Layer | Evidence available | Boundary |

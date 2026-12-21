@@ -1,26 +1,30 @@
-# Project proposal
+# Project proposal | Wijzer Data Platform
 
 **Jules Chen · Applied data engineering case study · Revised implementation scope**
 
-## 1. Business problem
+## 1. Platform objective
 
-Stichting Wijzer in Onderwijs needs a consistent way to interpret staffing, contract periods and absence across organisational units. A person can hold multiple appointments. Joining appointment history directly to absence records can therefore multiply events and distort totals. A second risk is an apparently successful refresh based on a partial extract.
+The objective is to build a data platform for Stichting Wijzer in Onderwijs that can integrate multiple source systems and support different analytical applications. The engineering challenge is to separate the logic specific to each system from common tasks such as tracking batches, validating transformations, publishing datasets and monitoring quality.
+
+The first pilot uses HR data from AFAS. Multiple appointments per employee test whether the data model preserves the meaning of each record. Changes to roster coverage test whether a successful refresh can still produce incomplete historical results.
 
 ## 2. Research questions
 
-1. Can six weekly AFAS snapshots be transformed into a traceable HR model that reconciles workforce FTE and preserves the grain of absence cases?
-2. Which errors can deterministic checks identify before publication, and which remain visible only through subsequent monitoring?
+1. Which ingestion, orchestration and validation components can Wijzer reuse when connecting a second source system, and which require changes?
+2. Can the pilot trace records through raw, staging and reporting while preserving appointment and absence counts? Which errors remain visible only through subsequent monitoring?
 3. When several checks fail, does a local model improve the reviewer's choice of first investigation compared with fixed rule order?
 
 ## 3. Scope and design choices
 
-The initial proposal considered HR, finance and pupil data, PostgreSQL and a dashboard. This implementation covers HR from ingestion through a monthly HTML dashboard. ClickHouse supports analytical scans and materialised reporting tables. PostgreSQL stores Airflow metadata. No comparative database benchmark, cloud deployment or individual prediction is claimed.
+The initial proposal considered HR, finance and pupil data, PostgreSQL and a dashboard. The first implementation connects one system, AFAS, and tests the platform with HR data through a monthly HTML dashboard. Finance and pupil data remain outside the pilot. ClickHouse supports analytical scans and materialised reporting tables. PostgreSQL stores Airflow metadata. No comparative database benchmark, cloud deployment or individual prediction is claimed.
 
-The unit of analysis is a weekly source batch for ingestion, an appointment on a reference date for workforce analysis and an absence notification for absence analysis. The six sources cover employees, contracts, functions, rosters, organisational structure and absence progression.
+The unit of analysis is a weekly source batch for ingestion, an appointment on a reference date for workforce analysis and an absence notification for absence analysis. The six AFAS feeds cover employees, contracts, functions, rosters, organisational structure and absence progression.
 
 ## 4. Method and acceptance criteria
 
-Use a local ELT pipeline. Retain batch provenance in raw storage, standardise dates and names in staging and validate each reporting copy before release. Reject schema drift, duplicate business keys, invalid employment periods and inconsistent FTE. Test repeat publication against unchanged inputs on the same reference day. Report unresolved absence links separately.
+Evaluate reuse by adding a second system with a different interface and schema. Record which modules remain unchanged, which require configuration and which require new code. Repeat the missing-batch, duplicate-key and recovery tests for both systems. This experiment remains open.
+
+For the AFAS pilot, use a local ELT pipeline. Retain batch provenance in raw storage, standardise dates and names in staging and validate each reporting copy before release. Reject schema drift, duplicate business keys, invalid employment periods and inconsistent FTE. Test repeat publication against unchanged inputs on the same reference day. Report unresolved absence links separately.
 
 Compare rule order and model prioritisation on the same labelled cases. Keep status fixed and record agreement, time, invalid responses and reviewer feedback. The [evaluation protocol](evaluation.md) defines the evidence needed to answer the questions.
 
