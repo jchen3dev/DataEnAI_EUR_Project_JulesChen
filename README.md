@@ -14,19 +14,6 @@ This project develops a data platform for **Stichting Wijzer in Onderwijs**. The
 
 The platform uses an extract, load, transform (ELT) approach. Python loads each source batch into ClickHouse before SQL transforms it. Airflow coordinates the weekly refresh and checks the data before publication.
 
-### Pipeline stages and academic requirements
-
-> [!IMPORTANT]
-> The EUR assignment requires at least three data engineering pipeline steps. The Wijzer pilot demonstrates **1. Ingestion → 2. Transformation → 3. Serving** in one end-to-end ELT pipeline.
-
-| Stage | What the platform delivers | Implementation and evidence |
-|---|---|---|
-| **1. Ingestion** | Python loads six AFAS feeds into ClickHouse Raw. Airflow waits for all six extractions for the same scheduled date. | [Loader](src/ingestion.py) · [Readiness checks](dags/afas_raw_ready.py) · [Batch tests](tests/test_pipeline.py) |
-| **2. Transformation** | SQL turns raw batches into staging views for eight dimensions and six facts. Validation checks keys, dates and current FTE totals. | [Staging DAG](dags/raw_to_staging.py) · [Workforce SQL](sql/facts/Fact_Personeelsbestand.sql) · [Validation](dags/wijzer_publish.py) |
-| **3. Serving** | Airflow publishes verified tables to ClickHouse Reporting. The monthly n8n dashboard reads those tables and flags incomplete FTE coverage. | [Publication DAG](dags/staging_to_reporting.py) · [Dashboard](n8n/monthly-hr.json) · [Dashboard tests](tests/monthly-hr.js) |
-
-[See the evidence for all six course steps](docs/evaluation.md#pipeline-stage-evidence), including model testing, AI integration and monitoring. The [executive report](docs/executive-report.md#one-record-through-three-pipeline-stages) follows a roster record through the platform.
-
 ### Architecture of the AFAS pilot
 
 ```mermaid
@@ -58,6 +45,20 @@ The diagram also shows where the independent n8n workflows read from Raw and Rep
 | [Dimensions](sql/dimensions/) and [facts](sql/facts/) | Effective dates connect people, appointments and rosters at a reporting date. | Define business keys, relationships and the meaning of each row. |
 | [Integrity checks](dags/wijzer_keys.py) | Key checks detect duplicates and broken references. Row counts and checksums verify copies. | Define required relationships and test recovery from failed loads. |
 | [Volume monitoring](n8n/raw-volume.json) and [quality rules](sql/checks/monitor.sql) | Compare raw batches, check freshness and flag employee key or date issues. | Choose thresholds and quality rules for the new domain. |
+
+### Pipeline stages and academic requirements
+
+> [!IMPORTANT]
+> The EUR assignment requires at least three data engineering pipeline steps. The Wijzer pilot demonstrates **1. Ingestion → 2. Transformation → 3. Serving** in one end-to-end ELT pipeline.
+
+| Stage | What the platform delivers | Implementation and evidence |
+|---|---|---|
+| **1. Ingestion** | Python loads six AFAS feeds into ClickHouse Raw. Airflow waits for all six extractions for the same scheduled date. | [Loader](src/ingestion.py) · [Readiness checks](dags/afas_raw_ready.py) · [Batch tests](tests/test_pipeline.py) |
+| **2. Transformation** | SQL turns raw batches into staging views for eight dimensions and six facts. Validation checks keys, dates and current FTE totals. | [Staging DAG](dags/raw_to_staging.py) · [Workforce SQL](sql/facts/Fact_Personeelsbestand.sql) · [Validation](dags/wijzer_publish.py) |
+| **3. Serving** | Airflow publishes verified tables to ClickHouse Reporting. The monthly n8n dashboard reads those tables and flags incomplete FTE coverage. | [Publication DAG](dags/staging_to_reporting.py) · [Dashboard](n8n/monthly-hr.json) · [Dashboard tests](tests/monthly-hr.js) |
+
+[See the evidence for all six course steps](docs/evaluation.md#pipeline-stage-evidence), including model testing, AI integration and monitoring. The [executive report](docs/executive-report.md#one-record-through-three-pipeline-stages) follows a roster record through the platform.
+
 
 ## 2. AI Engineering
 
