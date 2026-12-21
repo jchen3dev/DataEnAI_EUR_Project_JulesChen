@@ -24,11 +24,13 @@ The engineering work combines Python ingestion, Airflow orchestration and a laye
 
 ```mermaid
 flowchart TD
-    A["AFAS GetConnectors (6)"] --> C["Wijzer RAW · 6 tables append by batch"]
-    C --> D["Wijzer Staging · 6 tables and 14 views"]
+    A["Six AFAS GetConnectors"] --> B["Airflow and Python · weekly snapshots"]
+    B --> C["ClickHouse raw · append by batch"]
+    C --> D["Staging · six tables and fourteen views"]
     D --> E{"Keys, dates, FTE and checksums pass?"}
-    E -->|Yes| F["Wijzer Reporting · 8 dimensions and 6 facts"]
+    E -->|Yes| F["Reporting · eight dimensions and six facts"]
     E -->|No| G["Stop publication and investigate"]
+    C --> H["Raw volume and freshness"]
     F --> I["Employee key and date checks"]
     H --> J["n8n · review flags"]
     I --> J
