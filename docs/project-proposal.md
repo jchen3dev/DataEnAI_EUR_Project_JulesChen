@@ -14,7 +14,7 @@ Stichting Wijzer in Onderwijs needs a consistent way to interpret staffing, cont
 
 ## 3. Scope and design choices
 
-The initial proposal considered HR, finance and pupil data, PostgreSQL and a dashboard. This implementation focuses on HR through the reporting layer. ClickHouse supports analytical scans and materialised reporting tables. PostgreSQL stores Airflow metadata. No comparative database benchmark, cloud deployment, dashboard or individual prediction is claimed.
+The initial proposal considered HR, finance and pupil data, PostgreSQL and a dashboard. This implementation covers HR from ingestion through a monthly HTML dashboard. ClickHouse supports analytical scans and materialised reporting tables. PostgreSQL stores Airflow metadata. No comparative database benchmark, cloud deployment or individual prediction is claimed.
 
 The unit of analysis is a weekly source batch for ingestion, an appointment on a reference date for workforce analysis and an absence notification for absence analysis. The six sources cover employees, contracts, functions, rosters, organisational structure and absence progression.
 
@@ -28,6 +28,6 @@ Compare rule order and model prioritisation on the same labelled cases. Keep sta
 
 Deliver executable source, source contracts, SQL models, orchestration, monitoring, offline tests and an operational guide. Use synthetic fixtures for replication. Production access, retention, validation by HR and instructor approval are separate decisions. This revised proposal does not document formal approval.
 
-## Monthly reporting extension
+## 6. Monthly reporting extension
 
 Can a monthly dashboard retain valid indicators when historical roster coverage is incomplete? Test suppression of incomplete FTE, preservation of headcount and constrained model output using the [monthly reporting protocol](monthly-reporting.md).

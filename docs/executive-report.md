@@ -16,9 +16,9 @@ For example, a decline from 100 to 94 rows triggers review under the proposed 5%
 
 ## Evidence and risk
 
-Offline tests demonstrate that selected code paths reject malformed batches and mismatched copies. They also show that a model reply cannot change the review status. Live integration, historical accuracy, operating costs and time savings remain unmeasured.
+Offline tests demonstrate that selected code paths reject malformed batches and mismatched copies. They also show that a model reply cannot change the review status. The full packaged deployment still needs integration testing. Historical accuracy, operating costs and time savings remain unmeasured.
 
-A successful refresh can still omit records already missing in AFAS. The monitor covers one feed and compares consecutive batches, which may include retries. Publication replaces tables individually. A failure during replacement can leave different refresh dates in the same report. HR should suspend use until the operator verifies all fourteen tables.
+A successful refresh can still omit records already missing in AFAS. The employee monitor checks one feed in detail. A separate volume check compares consecutive batches across all six feeds, which may include retries. Publication replaces tables individually. A failure during replacement can leave different refresh dates in the same report. HR should suspend use until the operator verifies all fourteen tables.
 
 ## Pilot decision and ownership
 

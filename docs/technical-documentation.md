@@ -73,7 +73,7 @@ ClickHouse MergeTree keys define physical order and indexing. Python checks uniq
 
 ## 6. Information governance
 
-Only the monitoring view is granted to the monitor account. Ollama sees a constrained list of issue labels and returns a priority mapped to fixed text. Invalid suggestions fall back to rule order. A ClickHouse read failure must be investigated independently. The workflows are reconstructed for this repository and have no saved credentials or execution history.
+Only the monitoring view is granted to the monitor account. For employee triage, Ollama sees a constrained list of issue labels and returns a priority mapped to fixed text. Invalid suggestions fall back to rule order. A ClickHouse read failure must be investigated independently. The workflows are reconstructed for this repository and have no saved credentials or execution history.
 
 The local lab uses a privileged warehouse account and internal HTTP. Before handling real HR data, separate bootstrap and runtime privileges, restrict network access, encrypt transport and storage, agree retention and backup procedures, and test restoration. Raw history, logs, database volumes and n8n state remain sensitive. Deleting a Git checkout does not delete Docker volumes.
 
