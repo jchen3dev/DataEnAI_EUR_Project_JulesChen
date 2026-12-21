@@ -1,5 +1,20 @@
 # Evaluation protocol and evidence
 
+## Pipeline stage evidence
+
+The Erasmus University Rotterdam course handout *Day 1 – assignment* (10 September 2026, slides 16 and 18) sets a minimum of three pipeline steps and describes six. The first three rows document the core ELT implementation. The remaining rows show additional engineering work and its limits.
+
+| Course step | Evidence to inspect | What the evidence establishes |
+|---|---|---|
+| **1. Ingestion** | [Extraction DAGs](../dags/extract.py) and [Python tests](../tests/test_pipeline.py) | `test_reject_before_insert` rejects malformed input. `test_partial_insert` detects a row-count mismatch using a simulated database response. |
+| **2. Transformation** | [Staging](../dags/raw_to_staging.py), [dimension checks](../dags/wijzer_quality.py) and [fact checks](../dags/wijzer_publish.py) | `test_dimension_keys` covers missing and duplicate keys. `test_intervals` checks absence categories. Current FTE reconciliation does not establish historical completeness. |
+| **3. Serving** | [Publication](../dags/staging_to_reporting.py) and [dashboard checks](../tests/monthly-hr.js) | `test_incomplete_release` and `test_checksum_difference` exercise publication safeguards. Synthetic dashboard inputs verify that incomplete FTE is withheld. |
+| **4. Model design and testing** | [Dimensions](../sql/dimensions/), [facts](../sql/facts/) and [key definitions](../dags/wijzer_keys.py) | `test_lineage` compares the configured feeds, view names and publication tables. Domain owners still need to validate business definitions. |
+| **5. Model integration** | [Ollama workflow](../n8n/ollama.json) and [workflow tests](../tests/workflows.cjs) | The pilot integrates one existing local model with rule-based checks. Invalid replies trigger a fallback. Combining several predictive models remains outside the pilot. |
+| **6. Deployment and monitoring** | [Docker Compose](../docker-compose.yml), [volume checks](../n8n/raw-volume.json) and [operating guide](technical-documentation.md) | Synthetic tests exercise freshness, volume thresholds and missing baselines. The packaged stack still needs a complete deployment trial. |
+
+Run the [offline checks](../README.md#run-the-offline-checks) from the repository root. The tests use synthetic inputs and mocked database responses. The local pilot observations are recorded separately below.
+
 ## Platform reuse experiment
 
 The current evidence covers six feeds from one source system. To evaluate reuse, connect a second system with a different authentication or delivery method. For each stage, record unchanged modules, configuration edits, new code and integration effort. Compare batch reconciliation, recovery after a failed load and repeatability for both systems. Evaluate AI topic selection separately from pipeline correctness. Cross-system reuse remains unverified.

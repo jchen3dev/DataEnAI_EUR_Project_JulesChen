@@ -4,6 +4,16 @@
 
 **Recommendation** — Validate the first pipeline with the HR data owner and a technical operator. Then connect a second source and measure how much engineering work can be reused. Keep publication under supervision during these trials.
 
+## One record through three pipeline stages
+
+The AFAS pilot demonstrates the three required engineering steps through a single reporting question. Can Wijzer report staffing capacity for a past month when a later extract omits an expired roster?
+
+1. **Ingestion.** Python stores each roster extract with a batch identifier and loading time. An operator can compare the original month-end delivery with a later delivery.
+2. **Transformation.** SQL matches each appointment to the roster valid on the reporting date. Staging uses the latest batch, so a historical appointment can remain visible even when its earlier roster is missing.
+3. **Serving.** The dashboard keeps headcount visible and withholds the affected FTE total. This lets a reviewer see which figure needs reconciliation before using it for planning.
+
+The [evaluation matrix](evaluation.md#pipeline-stage-evidence) links these stages to implementation and tests. The [roster investigation](monthly-reporting.md#historical-coverage-investigation) explains how to reproduce the issue with synthetic records.
+
 ## Engineering decisions
 
 Airflow coordinates extraction and publication. ClickHouse retains source batches and separates transformations from reporting tables. Independent n8n workflows monitor data quality and generate reports. A local language model selects an investigation topic from a restricted list. The team can evaluate its usefulness against fixed rules while keeping data validation deterministic.
