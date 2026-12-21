@@ -12,43 +12,27 @@ This project develops a data platform for **Stichting Wijzer in Onderwijs**. The
 
 ## Architecture of the AFAS pilot
 
-Follow the **solid arrows** from AFAS to the dashboard. **Dotted arrows** show which tables the independent monitoring workflow reads.
+I used Airflow to load six AFAS feeds into ClickHouse each week. The data moves through three layers before it reaches the dashboard.
 
 ```mermaid
 flowchart TD
-    subgraph DE["1. Data Engineering · Airflow and ClickHouse"]
-        A["AFAS · 6 weekly feeds"] --> B["Raw · Store snapshots"]
-        B --> C["Staging · Transform data"]
-        C --> D{"Required checks pass?"}
-        D -->|No| X["Stop publication"]
-        D -->|Yes| E["Reporting · 8 dimensions and 6 facts"]
-        B -.->|Volume and freshness| M["n8n · Monitor data quality"]
-        E -.->|Employee keys and dates| M
-        E --> K["Calculate and validate monthly KPIs"]
-    end
+    A[AFAS] --> B[Raw data]
+    B --> C[Staging]
+    C -->|Checks pass| D[Reporting]
 
-    subgraph AI["2. AI Engineering · n8n and Ollama"]
-        I["Prioritise a quality issue"]
-        T["Select a management topic"]
-    end
+    B -.-> E[n8n monitoring]
+    D -.-> E
+    E --> F[AI suggests what to check first]
 
-    M -->|Quality flags| I
-    I --> R["Recommended investigation"]
-    K -->|Aggregate changes| T
-    T -->|Review note| H["Monthly HR dashboard"]
-    K -->|Figures and warnings| H
-
-    style DE fill:transparent,stroke:#388bfd,stroke-width:2px
-    style AI fill:transparent,stroke:#a371f7,stroke-width:2px
-    classDef data stroke:#388bfd,stroke-width:2px
-    classDef model stroke:#a371f7,stroke-width:2px
-    class A,B,C,D,E,K,M data
-    class I,T model
+    D --> G[Monthly KPIs]
+    G --> H[HR dashboard]
+    G --> I[AI selects a review topic]
+    I --> H
 ```
 
-**Before publication**, Airflow checks keys, dates, current FTE totals and copy integrity. A failed required check stops publication.
+**Data engineering.** Airflow stops publication if a required check fails. The dotted lines show where n8n reads data for its separate monitoring workflow.
 
-**After publication**, the monthly dashboard calculates and validates KPIs from Reporting. It can run independently of the quality monitor. Ollama helps choose what to review. If the model is unavailable, n8n applies a predefined rule and keeps the same figures.
+**AI engineering.** I used Ollama to help prioritise data quality issues and choose a topic for the monthly report. SQL calculates the figures, so the dashboard can still run if Ollama is offline.
 
 ## 1. Data Engineering
 
