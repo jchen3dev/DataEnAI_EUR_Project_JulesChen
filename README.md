@@ -12,26 +12,43 @@ This project develops a data platform for **Stichting Wijzer in Onderwijs**. The
 
 ## Architecture of the AFAS pilot
 
-**Data Engineering** checks the data and calculates the figures. **AI Engineering** helps reviewers decide what to investigate.
+Follow the **solid arrows** from AFAS to the dashboard. **Dotted arrows** show which tables the independent monitoring workflow reads.
 
 ```mermaid
 flowchart TD
-    A["AFAS · 6 weekly feeds"] --> B["Raw · Store each batch"]
-    B --> C["Staging · Transform and check data"]
-    C -->|Checks pass| D["Reporting · Publish tables"]
-    D --> E["Calculate and validate monthly KPIs"]
-    E --> F["AI · Select a review topic"]
-    F --> G["Monthly HR dashboard"]
+    subgraph DE["1. Data Engineering · Airflow and ClickHouse"]
+        A["AFAS · 6 weekly feeds"] --> B["Raw · Store snapshots"]
+        B --> C["Staging · Transform data"]
+        C --> D{"Required checks pass?"}
+        D -->|No| X["Stop publication"]
+        D -->|Yes| E["Reporting · 8 dimensions and 6 facts"]
+        B -.->|Volume and freshness| M["n8n · Monitor data quality"]
+        E -.->|Employee keys and dates| M
+        E --> K["Calculate and validate monthly KPIs"]
+    end
 
+    subgraph AI["2. AI Engineering · n8n and Ollama"]
+        I["Prioritise a quality issue"]
+        T["Select a management topic"]
+    end
+
+    M -->|Quality flags| I
+    I --> R["Recommended investigation"]
+    K -->|Aggregate changes| T
+    T -->|Review note| H["Monthly HR dashboard"]
+    K -->|Figures and warnings| H
+
+    style DE fill:transparent,stroke:#388bfd,stroke-width:2px
+    style AI fill:transparent,stroke:#a371f7,stroke-width:2px
     classDef data stroke:#388bfd,stroke-width:2px
-    classDef ai stroke:#a371f7,stroke-width:2px
-    class B,C,D,E data
-    class F ai
+    classDef model stroke:#a371f7,stroke-width:2px
+    class A,B,C,D,E,K,M data
+    class I,T model
 ```
 
-Airflow stops publication if a required check fails. If the AI is unavailable, the dashboard uses a predefined review rule.
+**Before publication**, Airflow checks keys, dates, current FTE totals and copy integrity. A failed required check stops publication.
 
-**Monitoring runs independently in n8n.** It checks raw feed volumes, freshness and employee records. AI can suggest which issue to review first. The dashboard does not wait for this workflow.
+**After publication**, the monthly dashboard calculates and validates KPIs from Reporting. It can run independently of the quality monitor. Ollama helps choose what to review. If the model is unavailable, n8n applies a predefined rule and keeps the same figures.
 
 ## 1. Data Engineering
 
