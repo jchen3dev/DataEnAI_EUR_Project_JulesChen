@@ -8,33 +8,53 @@ This project develops a data platform for **Stichting Wijzer in Onderwijs**. The
 
 [Executive report](docs/executive-report.md) · [Project proposal](docs/project-proposal.md) · [Technical guide](docs/technical-documentation.md) · [Evaluation](docs/evaluation.md)
 
-**[1. Data Engineering](#1-data-engineering)** · **[2. AI Engineering](#2-ai-engineering)** · [Run the offline checks](#run-the-offline-checks)
+**[Architecture](#architecture-of-the-afas-pilot)** · **[1. Data Engineering](#1-data-engineering)** · **[2. AI Engineering](#2-ai-engineering)** · [Run the offline checks](#run-the-offline-checks)
+
+## Architecture of the AFAS pilot
+
+**Data Engineering** prepares the datasets, checks their integrity and calculates the metrics. **AI Engineering** uses those results to recommend what a reviewer should investigate first.
+
+```mermaid
+flowchart TD
+    subgraph DE["1. Data Engineering · Python, Airflow and ClickHouse"]
+        A["6 AFAS GetConnectors"] -->|Weekly extraction| C["Wijzer Raw · 6 tables"]
+        C --> D["Wijzer Staging · 6 tables and 14 views"]
+        D --> E{"Keys, dates, current FTE and checksums pass?"}
+        E -->|No| G["Stop publication and investigate"]
+        E -->|Yes| F["Wijzer Reporting · 8 dimensions and 6 facts"]
+        C --> H["Raw volume and freshness"]
+        F --> I["Employee key and date checks"]
+        H --> J["n8n · collect quality flags"]
+        I --> J
+        F --> M["n8n · calculate monthly workforce KPIs"]
+    end
+
+    subgraph AI["2. AI Engineering · n8n and local Ollama"]
+        K["Ollama selects a priority issue"] --> L["Validate the selected issue or use rule order"]
+        O["Ollama selects a management topic"] --> Q["Validate the topic or use a default"]
+    end
+
+    J -->|Issue labels| K
+    M -->|Aggregate changes and allowed topics| O
+    L --> R["Recommended investigation"]
+    Q --> P["HTML dashboard with quality warnings"]
+    M -->|KPI values and warnings| P
+
+    style DE fill:#eff6ff,stroke:#2563eb,color:#17365d
+    style AI fill:#f5f3ff,stroke:#7c3aed,color:#4c1d95
+    classDef data fill:#dbeafe,stroke:#2563eb,color:#172554
+    classDef model fill:#ede9fe,stroke:#7c3aed,color:#3b0764
+    classDef result fill:#f1f5f9,stroke:#64748b,color:#0f172a
+    class A,C,D,E,F,G,H,I,J,M data
+    class K,L,O,Q model
+    class R,P result
+```
+
+Airflow controls weekly publication. The n8n monitoring workflows run independently. The monthly dashboard runs on the second working day or on demand. Its figures come directly from the data pipeline, so a model failure only changes how the review topic is selected.
 
 ## 1. Data Engineering
 
 The platform uses an extract, load, transform (ELT) approach. Python loads each source batch into ClickHouse before SQL transforms it. Airflow coordinates the weekly refresh and checks the data before publication.
-
-### Architecture of the AFAS pilot
-
-```mermaid
-flowchart TD
-    A["AFAS GetConnectors"] --> C["Wijzer Raw · 6 tables"]
-    C --> D["Wijzer Staging · 6 tables and 14 views"]
-    D --> E{"Keys, dates, FTE and checksums pass?"}
-    E -->|Yes| F["Wijzer Reporting · 8 dimensions and 6 facts"]
-    E -->|No| G["Stop publication and investigate"]
-    C --> H["Raw volume and freshness"]
-    F --> I["Employee key and date checks"]
-    H --> J["n8n · review flags"]
-    I --> J
-    J --> K["Ollama · optional review priority"]
-    F --> M["Monthly workforce KPIs"]
-    N["Second working day or manual run"] --> M
-    M --> O["Ollama selects a review topic"]
-    O --> P["HTML dashboard with quality warnings"]
-```
-
-The diagram also shows where the independent n8n workflows read from Raw and Reporting. Airflow controls publication. The monitoring workflows run separately.
 
 ### Data quality and reuse across sources
 
