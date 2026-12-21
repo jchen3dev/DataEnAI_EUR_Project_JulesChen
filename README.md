@@ -4,13 +4,17 @@
 
 This project develops a data platform for **Stichting Wijzer in Onderwijs**. The goal is to bring data from multiple systems into a shared analytical environment where teams can trace each dataset back to its source, verify its quality and reuse it across business domains.
 
-The engineering work combines Python ingestion, Airflow orchestration and a layered ClickHouse warehouse. It also explores how a local language model can help reviewers prioritise data quality issues and select relevant findings for a report. SQL and code calculate the metrics and enforce the quality rules.
-
 **AFAS is the first connected source system. HR is the first test case.** Six AFAS GetConnectors supply the pilot data. The monthly workforce dashboard demonstrates one application of the platform. Connecting a second system is the next test of how much of the design can be reused.
 
 [Executive report](docs/executive-report.md) · [Project proposal](docs/project-proposal.md) · [Technical guide](docs/technical-documentation.md) · [Evaluation](docs/evaluation.md)
 
-## Pipeline stages and academic requirements
+**[1. Data Engineering](#1-data-engineering)** · **[2. AI Engineering](#2-ai-engineering)** · [Run the offline checks](#run-the-offline-checks)
+
+## 1. Data Engineering
+
+The platform uses an extract, load, transform (ELT) approach. Python loads each source batch into ClickHouse before SQL transforms it. Airflow coordinates the weekly refresh and checks the data before publication.
+
+### Pipeline stages and academic requirements
 
 > [!IMPORTANT]
 > The EUR assignment requires at least three data engineering pipeline steps. The Wijzer pilot demonstrates **1. Ingestion → 2. Transformation → 3. Serving** in one end-to-end ELT pipeline.
@@ -23,17 +27,7 @@ The engineering work combines Python ingestion, Airflow orchestration and a laye
 
 [See the evidence for all six course steps](docs/evaluation.md#pipeline-stage-evidence), including model testing, AI integration and monitoring. The [executive report](docs/executive-report.md#one-record-through-three-pipeline-stages) follows a roster record through the platform.
 
-## Engineering approach
-
-| Technique | Implementation in the pilot | What changes for another source |
-|---|---|---|
-| Source contracts | Python validates AFAS responses against expected columns | Define the schema, authentication and extraction logic |
-| ELT and orchestration | Airflow coordinates snapshots, readiness checks and SQL transformations | Set dependencies, refresh frequency and batch boundaries |
-| Data modelling | ClickHouse separates raw batches, staging views and reporting tables | Define business keys, relationships and effective dates |
-| Data quality | Reconcile row counts, verify copies and monitor freshness | Choose domain rules, thresholds and recovery tests |
-| AI engineering | n8n sends limited inputs to Ollama, validates its choice and falls back to fixed rules | Define allowed topics and evaluate recommendations against reviewer decisions |
-
-## Architecture of the AFAS pilot
+### Architecture of the AFAS pilot
 
 ```mermaid
 flowchart TD
@@ -53,19 +47,34 @@ flowchart TD
     O --> P["HTML dashboard with quality warnings"]
 ```
 
-The weekly pipeline and n8n run independently. Monitoring sends issue labels to the local model. Monthly reporting sends aggregate changes and permitted topics. The model selects a message from a controlled list. It cannot publish data, execute SQL or override a quality decision.
+The diagram also shows where the independent n8n workflows read from Raw and Reporting. Airflow controls publication. The monitoring workflows run separately.
 
-## Review the implementation
+### Data quality and reuse across sources
 
-| Area | Entry point | What to inspect |
+| Component | How it works in the pilot | What changes for another source |
 |---|---|---|
-| Ingestion | [Python](src/ingestion.py) and [source contracts](config/sources.json) | OAuth, schema enforcement, batch reconciliation |
-| Orchestration | [Airflow DAGs](dags/) | Six extractions, same-date readiness, sequential staging, publication |
-| Modelling | [Dimensions](sql/dimensions/) and [facts](sql/facts/) | Effective dates, monthly workforce positions, movement and absence |
-| Integrity | [Key definitions](dags/wijzer_keys.py) and [publication](dags/wijzer_publish.py) | Grain, references, copy verification and partition replacement |
-| Monitoring | [SQL](sql/checks/monitor.sql) and [n8n](n8n/) | Missing or duplicate keys, dates, freshness and volume changes |
-| Monthly reporting | [Workflow](n8n/monthly-hr.json) and [operating guide](docs/monthly-reporting.md) | Working-day schedule, KPI definitions, FTE coverage and model fallback |
-| Reproduction | [Docker Compose](docker-compose.yml) and [tests](tests/) | Isolated local stack and synthetic fixtures |
+| [Source contracts](config/sources.json) | Python validates AFAS responses against expected columns. | Define the schema, authentication and extraction logic. |
+| [Orchestration](dags/) | Airflow waits for six successful extractions before releasing staging. | Set dependencies, refresh frequency and batch boundaries. |
+| [Dimensions](sql/dimensions/) and [facts](sql/facts/) | Effective dates connect people, appointments and rosters at a reporting date. | Define business keys, relationships and the meaning of each row. |
+| [Integrity checks](dags/wijzer_keys.py) | Key checks detect duplicates and broken references. Row counts and checksums verify copies. | Define required relationships and test recovery from failed loads. |
+| [Volume monitoring](n8n/raw-volume.json) and [quality rules](sql/checks/monitor.sql) | Compare raw batches, check freshness and flag employee key or date issues. | Choose thresholds and quality rules for the new domain. |
+
+## 2. AI Engineering
+
+The pilot tests whether a local language model can help a reviewer decide what to investigate first. n8n prepares the inputs, calls Ollama and checks the response against a list of permitted choices.
+
+### Two applications of the local model
+
+| Application | Input to Ollama | How the workflow uses the response |
+|---|---|---|
+| [Data quality triage](n8n/ollama.json) | Issue labels from deterministic checks | Selects one issue for investigation and displays the corresponding review action. The [rules-only workflow](n8n/quality.json) provides a baseline for comparison. |
+| [Monthly reporting](n8n/monthly-hr.json) | Aggregate changes in headcount and FTE, plus eligible review topics | Selects a management topic. The workflow inserts the associated text into the HTML dashboard. The [operating guide](docs/monthly-reporting.md) covers manual and scheduled runs. |
+
+### Guardrails and evaluation
+
+SQL and JavaScript calculate the figures and determine whether data passes validation. Ollama receives no employee identifiers and cannot execute SQL, publish data or override a quality decision. If the model is unavailable or returns an invalid choice, the workflow uses a predefined rule and labels the fallback.
+
+The [workflow tests](tests/workflows.cjs) check that model output cannot change the review status. The [dashboard tests](tests/monthly-hr.js) check that incomplete FTE remains hidden. The [evaluation protocol](docs/evaluation.md) describes how to compare model suggestions with fixed rules using reviewer agreement and review time.
 
 ## Run the offline checks
 
@@ -77,7 +86,7 @@ node tests/workflows.cjs
 node tests/monthly-hr.js
 ```
 
-These checks need no HR records, network connection or API credentials. The [technical guide](docs/technical-documentation.md) describes the separate Docker demonstration. The packaged stack still requires end-to-end verification.
+These checks need no HR records, network connection or API credentials. The [technical guide](docs/technical-documentation.md) describes the isolated [Docker Compose](docker-compose.yml) demonstration. The packaged stack still requires end-to-end verification.
 
 ## Scope and provenance
 
