@@ -29,7 +29,6 @@ flowchart TD
     D --> E{"Keys, dates, FTE and checksums pass?"}
     E -->|Yes| F["Wijzer Reporting · 8 dimensions and 6 facts"]
     E -->|No| G["Stop publication and investigate"]
-    C --> H["Raw volume and freshness"]
     F --> I["Employee key and date checks"]
     H --> J["n8n · review flags"]
     I --> J
