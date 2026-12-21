@@ -40,11 +40,11 @@ flowchart TD
     Q --> P["HTML dashboard with quality warnings"]
     M -->|KPI values and warnings| P
 
-    style DE fill:#eff6ff,stroke:#2563eb,color:#17365d
-    style AI fill:#f5f3ff,stroke:#7c3aed,color:#4c1d95
-    classDef data fill:#dbeafe,stroke:#2563eb,color:#172554
-    classDef model fill:#ede9fe,stroke:#7c3aed,color:#3b0764
-    classDef result fill:#f1f5f9,stroke:#64748b,color:#0f172a
+    style DE fill:transparent,stroke:#388bfd,stroke-width:2px
+    style AI fill:transparent,stroke:#a371f7,stroke-width:2px
+    classDef data stroke:#388bfd,stroke-width:2px
+    classDef model stroke:#a371f7,stroke-width:2px
+    classDef result stroke:#808b99,stroke-width:2px
     class A,C,D,E,F,G,H,I,J,M data
     class K,L,O,Q model
     class R,P result
