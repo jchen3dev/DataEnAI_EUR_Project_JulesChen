@@ -6,7 +6,9 @@ This project develops a data platform for **Stichting Wijzer in Onderwijs**. The
 
 **AFAS is the first connected source system. HR is the first test case.** Six AFAS GetConnectors supply the pilot data. The monthly workforce dashboard demonstrates one application of the platform. Connecting a second system is the next test of how much of the design can be reused.
 
-[Executive report](docs/executive-report.md) · [Project proposal](docs/project-proposal.md) · [Technical guide](docs/technical-documentation.md) · [Evaluation](docs/evaluation.md)
+[Project proposal](docs/project_proposal.md) · [Architecture design](docs/architecture_design.md) · [Data dictionary](docs/data_dictionary.md)
+
+[Executive report](docs/project_proposal.md#executive-report) · [Technical documentation](docs/architecture_design.md#technical-documentation) · [Evaluation](docs/architecture_design.md#evaluation)
 
 **[Architecture](#architecture-of-the-afas-pilot)** · **[1. Data Engineering](#1-data-engineering)** · **[2. AI Engineering](#2-ai-engineering)** · [Run the offline checks](#run-the-offline-checks)
 
@@ -59,7 +61,7 @@ The platform uses an extract, load, transform (ELT) approach. Python loads each 
 | **2. Transformation** | SQL turns raw batches into staging views for eight dimensions and six facts. Validation checks keys, dates and current FTE totals. | [Staging DAG](dags/raw_to_staging.py) · [Workforce SQL](sql/facts/Fact_Personeelsbestand.sql) · [Validation](dags/wijzer_publish.py) |
 | **3. Serving** | Airflow publishes verified tables to ClickHouse Reporting. The monthly n8n dashboard reads those tables and flags incomplete FTE coverage. | [Publication DAG](dags/staging_to_reporting.py) · [Dashboard](n8n/monthly-hr.json) · [Dashboard tests](tests/monthly-hr.js) |
 
-[See the evidence for all six course steps](docs/evaluation.md#pipeline-stage-evidence), including model testing, AI integration and monitoring. The [executive report](docs/executive-report.md#one-record-through-three-pipeline-stages) follows a roster record through the platform.
+[See the evidence for all six course steps](docs/architecture_design.md#pipeline-stage-evidence), including model testing, AI integration and monitoring. The [executive report](docs/project_proposal.md#one-record-through-three-pipeline-stages) follows a roster record through the platform.
 
 
 ## 2. AI Engineering
@@ -71,13 +73,13 @@ The pilot tests whether a local language model can help a reviewer decide what t
 | Application | Input to Ollama | How the workflow uses the response |
 |---|---|---|
 | [Data quality triage](n8n/ollama.json) | Issue labels from deterministic checks | Selects one issue for investigation and displays the corresponding review action. The [rules-only workflow](n8n/quality.json) provides a baseline for comparison. |
-| [Monthly reporting](n8n/monthly-hr.json) | Aggregate changes in headcount and FTE, plus eligible review topics | Selects a management topic. The workflow inserts the associated text into the HTML dashboard. The [operating guide](docs/monthly-reporting.md) covers manual and scheduled runs. |
+| [Monthly reporting](n8n/monthly-hr.json) | Aggregate changes in headcount and FTE, plus eligible review topics | Selects a management topic. The workflow inserts the associated text into the HTML dashboard. The [operating guide](docs/architecture_design.md#monthly-hr-reporting) covers manual and scheduled runs. |
 
 ### Guardrails and evaluation
 
 SQL and JavaScript calculate the figures and determine whether data passes validation. Ollama receives no employee identifiers and cannot execute SQL, publish data or override a quality decision. If the model is unavailable or returns an invalid choice, the workflow uses a predefined rule and labels the fallback.
 
-The [workflow tests](tests/workflows.cjs) check that model output cannot change the review status. The [dashboard tests](tests/monthly-hr.js) check that incomplete FTE remains hidden. The [evaluation protocol](docs/evaluation.md) describes how to compare model suggestions with fixed rules using reviewer agreement and review time.
+The [workflow tests](tests/workflows.cjs) check that model output cannot change the review status. The [dashboard tests](tests/monthly-hr.js) check that incomplete FTE remains hidden. The [evaluation protocol](docs/architecture_design.md#evaluation) describes how to compare model suggestions with fixed rules using reviewer agreement and review time.
 
 ## Run the offline checks
 
@@ -89,7 +91,7 @@ node tests/workflows.cjs
 node tests/monthly-hr.js
 ```
 
-These checks need no HR records, network connection or API credentials. The [technical guide](docs/technical-documentation.md) describes the isolated [Docker Compose](docker-compose.yml) demonstration. The packaged stack still requires end-to-end verification.
+These checks need no HR records, network connection or API credentials. The [technical guide](docs/architecture_design.md#technical-documentation) describes the isolated [Docker Compose](docker-compose.yml) demonstration. The packaged stack still requires end-to-end verification.
 
 ## Scope and provenance
 
