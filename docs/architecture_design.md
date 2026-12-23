@@ -44,9 +44,10 @@ n8n checks for changes in data volume and creates the monthly report. Ollama sug
 | Tool | Purpose |
 |---|---|
 | Python | Extraction and validation |
-| ClickHouse (SQL) | Data processing and storage |
-| Airflow | Scheduling and workflow metadata |
-| Docker Compose | Local deployment |
+| SQL | Data querying and transformation |
+| ClickHouse | Online Analytical Processing and Storage |
+| Apache Airflow | Scheduling and workflow metadata |
+| Docker Compose | Local deployment and Containerisation |
 | n8n and Ollama | Monitoring, reporting and AI assistance |
 
 ## Technical documentation
