@@ -27,7 +27,10 @@ AFAS is the first connected system. Six weekly extracts cover employees, contrac
 
 ## Technical Approach
 
-Python collects the data. Airflow schedules the work. ClickHouse stores the data and runs the SQL transformations. n8n creates the monthly dashboard and asks Ollama to suggest a review topic.
+- Python collects the data
+- Airflow schedules the work
+- ClickHouse stores the data and runs the SQL transformations
+- n8n creates the monthly dashboard and asks Ollama to suggest a review topic.
 
 ## Timeline
 
