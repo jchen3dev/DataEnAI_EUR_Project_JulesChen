@@ -44,15 +44,3 @@ AFAS is the first connected system. Six weekly extracts cover employees, contrac
 ## Approval
 
 Instructor approval and date are unconfirmed.
-
-## Executive report
-
-The pilot produced a monthly HR dashboard. It also exposed a risk in historical reporting. A newer roster can leave out an appointment that was active last month. This can make the total staffing capacity look too low.
-
-### One record through three pipeline stages
-
-1. **Ingestion.** The platform saves each weekly roster.
-2. **Transformation.** SQL looks for the roster that covers each appointment on the reporting date.
-3. **Serving.** If a roster is missing, the dashboard still shows headcount and marks full-time equivalents (FTE) as unavailable.
-
-I recommend checking historical figures with HR before using them for planning. Connecting a second source will show how much of the platform can be reused.
