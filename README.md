@@ -8,7 +8,7 @@ This project develops a data platform for **Stichting Wijzer in Onderwijs**. The
 
 [Project proposal](docs/project_proposal.md) · [Architecture design](docs/architecture_design.md) · [Data dictionary](docs/data_dictionary.md)
 
-[Executive report](docs/project_proposal.md#executive-report) · [Technical documentation](docs/architecture_design.md#technical-documentation) · [Evaluation](docs/architecture_design.md#evaluation)
+[Technical documentation](docs/architecture_design.md#technical-documentation) · [Evaluation](docs/architecture_design.md#evaluation)
 
 **[Architecture](#architecture-of-the-afas-pilot)** · **[1. Data Engineering](#1-data-engineering)** · **[2. AI Engineering](#2-ai-engineering)** · [Run the offline checks](#run-the-offline-checks)
 
@@ -61,7 +61,7 @@ The platform uses an extract, load, transform (ELT) approach. Python loads each 
 | **2. Transformation** | SQL turns raw batches into staging views for eight dimensions and six facts. Validation checks keys, dates and current FTE totals. | [Staging DAG](dags/raw_to_staging.py) · [Workforce SQL](sql/facts/Fact_Personeelsbestand.sql) · [Validation](dags/wijzer_publish.py) |
 | **3. Serving** | Airflow publishes verified tables to ClickHouse Reporting. The monthly n8n dashboard reads those tables and flags incomplete FTE coverage. | [Publication DAG](dags/staging_to_reporting.py) · [Dashboard](n8n/monthly-hr.json) · [Dashboard tests](tests/monthly-hr.js) |
 
-[See the evidence for all six course steps](docs/architecture_design.md#pipeline-stage-evidence), including model testing, AI integration and monitoring. The [executive report](docs/project_proposal.md#one-record-through-three-pipeline-stages) follows a roster record through the platform.
+[See the evidence for all six course steps](docs/architecture_design.md#pipeline-stage-evidence), including model testing, AI integration and monitoring.
 
 
 ## 2. AI Engineering
