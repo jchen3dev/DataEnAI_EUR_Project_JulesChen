@@ -1,18 +1,13 @@
 # Data Dictionary
 
-[Dimensions](#dimensions) · [Facts](#facts) · [Raw tables](#raw-tables)
-
-The AFAS pilot retains Dutch field names so each definition can be checked against the SQL. The reporting tables copy the staging views. I checked the view schemas with ClickHouse 25.8 using empty tables built from the [source contracts](../config/sources.json). No employee records are included.
-
-`Nullable(T)` allows a missing value. A flag uses 1 for true and 0 for false. The evaluation date is the date when the view runs. The [key checks](../dags/wijzer_keys.py) enforce the logical keys during publication.
-
-For headcount, count distinct employees on one date. For FTE, sum appointment values on that date only when coverage is complete.
+The tables use the Dutch column names from ClickHouse. Expand a table to see its fields. `Nullable` means the value can be missing. Flags use 1 for yes and 0 for no.
 
 ## Dimensions
 
-### Dim_Contract
+<details>
+<summary><strong>Dim_Contract</strong></summary>
 
-One row per contract type. [View SQL](../sql/dimensions/Dim_Contract.sql)
+One row per contract type.
 
 **Key** — Contracttype_ID.
 
@@ -21,9 +16,12 @@ One row per contract type. [View SQL](../sql/dimensions/Dim_Contract.sql)
 | `Contracttype_ID` | `String` | Contract type code. Missing codes map to UNKNOWN. |
 | `Contracttype` | `String` | Contract type label. Missing labels map to Onbekend. |
 
-### Dim_Datum
+</details>
 
-One row per calendar day from 1990 through 2050. [View SQL](../sql/dimensions/Dim_Datum.sql)
+<details>
+<summary><strong>Dim_Datum</strong></summary>
+
+One row per calendar day from 1990 through 2050.
 
 **Key** — Datum_ID.
 
@@ -55,9 +53,12 @@ One row per calendar day from 1990 through 2050. [View SQL](../sql/dimensions/Di
 | `Schooljaar` | `String` | School year starting in August and ending in July. |
 | `Schoolmaand` | `UInt8` | Month within the school year, with August as 1. |
 
-### Dim_Functie
+</details>
 
-One row per job code. [View SQL](../sql/dimensions/Dim_Functie.sql)
+<details>
+<summary><strong>Dim_Functie</strong></summary>
+
+One row per job code.
 
 **Key** — Functie_ID.
 
@@ -67,9 +68,12 @@ One row per job code. [View SQL](../sql/dimensions/Dim_Functie.sql)
 | `Omschrijving` | `Nullable(String)` | Job title supplied by AFAS. |
 | `functiegroep` | `String` | Reporting group assigned from the job title. Unmapped titles use Overig. |
 
-### Dim_Medewerker
+</details>
 
-One row per employee. [View SQL](../sql/dimensions/Dim_Medewerker.sql)
+<details>
+<summary><strong>Dim_Medewerker</strong></summary>
+
+One row per employee.
 
 **Key** — Medewerker_ID.
 
@@ -83,9 +87,12 @@ One row per employee. [View SQL](../sql/dimensions/Dim_Medewerker.sql)
 | `Datum_In_Dienst` | `Nullable(Date32)` | Recorded employment start date. |
 | `Datum_Uit_Dienst` | `Nullable(Date32)` | Recorded employment end date, if known. |
 
-### Dim_Organisatie
+</details>
 
-One row per effective version of an organisational unit. [View SQL](../sql/dimensions/Dim_Organisatie.sql)
+<details>
+<summary><strong>Dim_Organisatie</strong></summary>
+
+One row per effective version of an organisational unit.
 
 **Key** — Organisatieversie_ID.
 
@@ -100,9 +107,12 @@ One row per effective version of an organisational unit. [View SQL](../sql/dimen
 | `Geldig_Tot_En_Met` | `Nullable(Date32)` | Last date this version applies, inclusive. |
 | `IsActueel` | `Nullable(UInt8)` | Version is valid on the evaluation date. |
 
-### Dim_VerzuimCategorie
+</details>
 
-One row per absence duration band (1–7, 8–42, 43–365 or 366+ days). [View SQL](../sql/dimensions/Dim_VerzuimCategorie.sql)
+<details>
+<summary><strong>Dim_VerzuimCategorie</strong></summary>
+
+One row per absence duration band (1–7, 8–42, 43–365 or 366+ days).
 
 **Key** — VerzuimCategorieID.
 
@@ -113,9 +123,12 @@ One row per absence duration band (1–7, 8–42, 43–365 or 366+ days). [View 
 | `MinDagen` | `UInt32` | Inclusive lower bound in calendar days. |
 | `MaxDagen` | `Nullable(UInt32)` | Inclusive upper bound in days. NULL indicates no upper limit. |
 
-### Dim_Verzuimsoort
+</details>
 
-One row per absence type. [View SQL](../sql/dimensions/Dim_Verzuimsoort.sql)
+<details>
+<summary><strong>Dim_Verzuimsoort</strong></summary>
+
+One row per absence type.
 
 **Key** — Verzuimsoort_ID.
 
@@ -124,9 +137,12 @@ One row per absence type. [View SQL](../sql/dimensions/Dim_Verzuimsoort.sql)
 | `Verzuimsoort_ID` | `String` | Absence type used as a key. Missing types map to UNKNOWN. |
 | `Verzuimsoort` | `String` | Absence type label. Missing values map to Onbekend. |
 
-### Dim_Werkgever
+</details>
 
-One row per employer. [View SQL](../sql/dimensions/Dim_Werkgever.sql)
+<details>
+<summary><strong>Dim_Werkgever</strong></summary>
+
+One row per employer.
 
 **Key** — Werkgever_ID.
 
@@ -135,11 +151,16 @@ One row per employer. [View SQL](../sql/dimensions/Dim_Werkgever.sql)
 | `Werkgever_ID` | `Nullable(String)` | Employer code. |
 | `Werkgever_Naam` | `Nullable(String)` | Employer name from AFAS. |
 
+</details>
+
 ## Facts
 
-### Fact_Contracten
+For headcount, count each employee once. For FTE, add the appointment values for one date only when all values are available.
 
-One row per contract period per employee and appointment. [View SQL](../sql/facts/Fact_Contracten.sql)
+<details>
+<summary><strong>Fact_Contracten</strong></summary>
+
+One row per contract period per employee and appointment.
 
 **Key** — Medewerker_ID, Dienstverband_ID, Begindatum_ID.
 
@@ -157,9 +178,12 @@ One row per contract period per employee and appointment. [View SQL](../sql/fact
 | `Contractduur_Dagen` | `Nullable(Int64)` | Calendar days between contract dates, including both endpoints. |
 | `Aantal_Contracten` | `UInt8` | One per contract period. |
 
-### Fact_Functiehistorie
+</details>
 
-One row per job period per employee and appointment. [View SQL](../sql/facts/Fact_Functiehistorie.sql)
+<details>
+<summary><strong>Fact_Functiehistorie</strong></summary>
+
+One row per job period per employee and appointment.
 
 **Key** — Medewerker_ID, Dienstverband_ID, Begindatum_ID.
 
@@ -176,9 +200,12 @@ One row per job period per employee and appointment. [View SQL](../sql/facts/Fac
 | `Organisatie_ID` | `Nullable(String)` | Unit code shared across versions of the same unit. |
 | `Functieduur_Dagen` | `Nullable(Int64)` | Calendar days in the role, including both endpoints. |
 
-### Fact_In_Door_Uitstroom
+</details>
 
-One row per movement type per employee, date and applicable appointment. [View SQL](../sql/facts/Fact_In_Door_Uitstroom.sql)
+<details>
+<summary><strong>Fact_In_Door_Uitstroom</strong></summary>
+
+One row per movement type per employee, date and applicable appointment.
 
 **Key** — Datum_ID, Medewerker_ID, Mutatiesoort, Dienstverband_ID.
 
@@ -199,9 +226,12 @@ Entries and exits have no appointment ID. The key treats a missing appointment a
 | `Aantal_Mutaties` | `UInt8` | One per movement event. |
 | `Netto_Mutatie` | `Int16` | Entry contributes +1, exit −1 and transfer 0. |
 
-### Fact_Personeelsbestand
+</details>
 
-One row per appointment per employee on a reference date. [View SQL](../sql/facts/Fact_Personeelsbestand.sql)
+<details>
+<summary><strong>Fact_Personeelsbestand</strong></summary>
+
+One row per appointment per employee on a reference date.
 
 **Key** — Datum_ID, Medewerker_ID, Dienstverband_ID.
 
@@ -224,9 +254,12 @@ One row per appointment per employee on a reference date. [View SQL](../sql/fact
 | `UitDienstBinnen90Dagen` | `Nullable(UInt8)` | Recorded employment ends 1 to 90 days after the reference date. NULL if unknown. |
 | `OnvolledigeToewijzing` | `UInt8` | FTE, job code or organisational version is missing. |
 
-### Fact_Rooster
+</details>
 
-One row per roster period per employee and appointment. [View SQL](../sql/facts/Fact_Rooster.sql)
+<details>
+<summary><strong>Fact_Rooster</strong></summary>
+
+One row per roster period per employee and appointment.
 
 **Key** — Medewerker_ID, Dienstverband_ID, Begindatum_ID.
 
@@ -243,9 +276,12 @@ One row per roster period per employee and appointment. [View SQL](../sql/facts/
 | `Uren_Per_Week` | `Nullable(Float64)` | Scheduled hours per week. |
 | `Parttime_Percentage` | `Nullable(Float64)` | Part-time percentage reported by AFAS. |
 
-### Fact_Verzuim
+</details>
 
-One row per absence notification per employee and appointment. [View SQL](../sql/facts/Fact_Verzuim.sql)
+<details>
+<summary><strong>Fact_Verzuim</strong></summary>
+
+One row per absence notification per employee and appointment.
 
 **Key** — Medewerker_ID, Dienstverband_ID, Verzuimmelding_ID.
 
@@ -266,18 +302,24 @@ One row per absence notification per employee and appointment. [View SQL](../sql
 | `Aantal_Bronregels` | `UInt64` | Number of progression rows combined into this case. |
 | `Aantal_Meldingen` | `UInt8` | One per grouped absence notification. |
 
+</details>
+
 ## Raw tables
 
-Each table below belongs to `wijzer_raw`. The [loader](../src/ingestion.py) adds the same two metadata fields to each delivery. Source fields remain text until staging.
+Raw fields arrive as text. Every batch includes an ID and a timestamp.
 
-### Shared batch fields
+<details>
+<summary><strong>Shared batch fields</strong></summary>
 
 | Column Name | Data Type | Description |
 |---|---|---|
 | `batch_id` | `String` | UUID assigned to this delivery. |
 | `loaded_at` | `DateTime64(3, 'UTC')` | UTC ingestion timestamp with millisecond precision. |
 
-### afas_medewerker_actueel
+</details>
+
+<details>
+<summary><strong>afas_medewerker_actueel</strong></summary>
 
 | Column Name | Data Type | Description |
 |---|---|---|
@@ -290,7 +332,10 @@ Each table below belongs to `wijzer_raw`. The [loader](../src/ingestion.py) adds
 | `Soort_medewerker_code` | `Nullable(String)` | Employee category code. |
 | `Werkgever` | `Nullable(String)` | Employer code. |
 
-### afas_medewerker_contracten
+</details>
+
+<details>
+<summary><strong>afas_medewerker_contracten</strong></summary>
 
 | Column Name | Data Type | Description |
 |---|---|---|
@@ -303,7 +348,10 @@ Each table below belongs to `wijzer_raw`. The [loader](../src/ingestion.py) adds
 | `Werkgever` | `Nullable(String)` | Employer code. |
 | `Naam_werkgever` | `Nullable(String)` | Employer name. |
 
-### afas_medewerker_functie
+</details>
+
+<details>
+<summary><strong>afas_medewerker_functie</strong></summary>
 
 | Column Name | Data Type | Description |
 |---|---|---|
@@ -315,7 +363,10 @@ Each table below belongs to `wijzer_raw`. The [loader](../src/ingestion.py) adds
 | `Omschrijving` | `Nullable(String)` | Job title supplied by AFAS. |
 | `Organisatorische_eenheid` | `Nullable(String)` | Organisational unit code. |
 
-### afas_organigram_details
+</details>
+
+<details>
+<summary><strong>afas_organigram_details</strong></summary>
 
 | Column Name | Data Type | Description |
 |---|---|---|
@@ -326,7 +377,10 @@ Each table below belongs to `wijzer_raw`. The [loader](../src/ingestion.py) adds
 | `Begindatum_organigram` | `Nullable(String)` | Start date of the organisational version. |
 | `Einddatum_organigram` | `Nullable(String)` | End date of the organisational version. |
 
-### afas_medewerker_rooster
+</details>
+
+<details>
+<summary><strong>afas_medewerker_rooster</strong></summary>
 
 | Column Name | Data Type | Description |
 |---|---|---|
@@ -338,7 +392,10 @@ Each table below belongs to `wijzer_raw`. The [loader](../src/ingestion.py) adds
 | `GUID` | `Nullable(String)` | Employee GUID. |
 | `Parttime____` | `Nullable(String)` | Part-time percentage before conversion. |
 
-### afas_medewerker_verzuimverloop
+</details>
+
+<details>
+<summary><strong>afas_medewerker_verzuimverloop</strong></summary>
 
 | Column Name | Data Type | Description |
 |---|---|---|
@@ -351,3 +408,5 @@ Each table below belongs to `wijzer_raw`. The [loader](../src/ingestion.py) adds
 | `Percentage_aanwezig` | `Nullable(String)` | Recorded attendance percentage. |
 | `Verzuimmelding` | `Nullable(String)` | Absence notification identifier. |
 | `Verzuimsoort` | `Nullable(String)` | Absence type as supplied by AFAS. |
+
+</details>
