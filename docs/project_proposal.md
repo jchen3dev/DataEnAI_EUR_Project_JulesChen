@@ -2,13 +2,17 @@
 
 ## Student Information
 
-**Jules Chen** · Data & AI Engineering · Erasmus University Rotterdam
+- Name: Jules Chen
+- Email: chen.jules@hotmail.com
 
-Student ID and email are private.
 
 ## Business Context
 
 I am building a data platform for Stichting Wijzer in Onderwijs. The aim is to bring data from different systems together so that departments can use consistent figures. HR is the first test case.
+
+- Industry: Education
+- Company/Organization: Stichting Wijzer in Onderwijs, an educational foundation in the Netherlands.
+- Business Problem: Wijzer needs a centralised data platform to integrate data from different source systems, improve data quality and automate reporting. This project develops a scalable data engineering solution using automated ELT pipelines and explores how AI can support data quality monitoring and reporting. AFAS HR data is used as the first pilot to demonstrate the platform’s capabilities and its potential for future expansion.
 
 ## Data Sources
 
